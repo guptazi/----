@@ -1,223 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Can we talk?</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: #f8f8f6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+    @media (prefers-color-scheme: dark) {
+      body { background: #1a1a1a; }
+      .question, .success-title { color: #f0f0f0; }
+      .sub, .success-sub { color: #a0a0a0; }
+      #no-counter { color: #666; }
+      #btn-no {
+        color: #a0a0a0;
+        border-color: rgba(255,255,255,0.15);
+      }
+      #btn-no:hover { background: rgba(255,255,255,0.06); }
+      .phone-tag {
+        background: rgba(255,255,255,0.06);
+        border-color: rgba(255,255,255,0.1);
+      }
+    }
+    #app {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      user-select: none;
+    }
+    .question {
+      font-size: clamp(22px, 5vw, 30px);
+      font-weight: 500;
+      color: #1a1a1a;
+      text-align: center;
+      margin-bottom: 0.5rem;
+      line-height: 1.4;
+      padding: 0 1rem;
+    }
+    .sub {
+      font-size: clamp(13px, 3vw, 16px);
+      color: #777;
+      margin-bottom: 2.5rem;
+      text-align: center;
+      transition: all 0.3s;
+      padding: 0 1rem;
+    }
+    .btn-row {
+      display: flex;
+      gap: 20px;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    #btn-yes {
+      background: #1D9E75;
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: 500;
+      padding: 14px 36px;
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(.34,1.56,.64,1), font-size 0.3s, padding 0.3s, box-shadow 0.3s;
+      position: relative;
+      z-index: 5;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #btn-yes:hover { background: #0F6E56; transform: scale(1.08); box-shadow: 0 0 20px rgba(29,158,117,0.4); }
+    #btn-yes:active { transform: scale(0.97); }
+    #btn-no {
+      background: transparent;
+      color: #777;
+      border: 1px solid rgba(0,0,0,0.12);
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 400;
+      padding: 10px 28px;
+      cursor: pointer;
+      position: absolute;
+      transition: transform 0.35s cubic-bezier(.34,1.56,.64,1), opacity 0.2s;
+      white-space: nowrap;
+      z-index: 10;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #btn-no:hover { background: rgba(0,0,0,0.03); }
+    .shake { animation: shake 0.4s ease; }
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      20% { transform: translateX(-8px) rotate(-2deg); }
+      40% { transform: translateX(8px) rotate(2deg); }
+      60% { transform: translateX(-6px) rotate(-1deg); }
+      80% { transform: translateX(6px) rotate(1deg); }
+    }
+    .pulse-glow { animation: pulseGlow 1s ease infinite; }
+    @keyframes pulseGlow {
+      0%,100% { box-shadow: 0 0 0px rgba(29,158,117,0); }
+      50% { box-shadow: 0 0 28px rgba(29,158,117,0.5); }
+    }
+    .success-screen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.2rem;
+      text-align: center;
+      animation: popIn 0.5s cubic-bezier(.34,1.56,.64,1) both;
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.5) rotate(-5deg); }
+      to   { opacity: 1; transform: scale(1) rotate(0deg); }
+    }
+    .smiley {
+      font-size: 80px;
+      line-height: 1;
+      animation: happyBounce 0.8s ease infinite alternate;
+    }
+    @keyframes happyBounce {
+      0% { transform: translateY(0) rotate(-5deg); }
+      100% { transform: translateY(-15px) rotate(5deg); }
+    }
+    .success-title {
+      font-size: clamp(22px, 5vw, 32px);
+      font-weight: 500;
+      color: #1a1a1a;
+    }
+    .success-sub {
+      font-size: clamp(14px, 3.5vw, 18px);
+      color: #777;
+    }
+    .phone-tag {
+      background: rgba(29,158,117,0.08);
+      border: 1px solid rgba(29,158,117,0.15);
+      border-radius: 12px;
+      padding: 14px 32px;
+      font-size: 18px;
+      font-weight: 500;
+      color: #1D9E75;
+      margin-top: 0.6rem;
+      letter-spacing: 0.5px;
+      animation: pulseGlow 2s ease infinite;
+    }
+    .confetti-wrap {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .dot {
+      position: absolute;
+      animation: fall linear forwards;
+    }
+    @keyframes fall {
+      0%   { opacity: 1; transform: translateY(-20px) rotate(0deg) scale(1); }
+      50%  { opacity: 1; }
+      100% { opacity: 0; transform: translateY(500px) rotate(1080deg) scale(0.3); }
+    }
+    .heart-float {
+      position: absolute;
+      font-size: 20px;
+      pointer-events: none;
+      animation: floatUp 2s ease-out forwards;
+      z-index: 20;
+    }
+    @keyframes floatUp {
+      0%   { opacity: 1; transform: translateY(0) scale(0.5); }
+      50%  { opacity: 1; transform: translateY(-60px) scale(1.2); }
+      100% { opacity: 0; transform: translateY(-120px) scale(0.8); }
+    }
+    #no-counter {
+      position: absolute;
+      top: 16px;
+      right: 20px;
+      font-size: 13px;
+      color: #bbb;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    #trail-canvas {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <canvas id="trail-canvas"></canvas>
+    <div id="no-counter"></div>
 
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: var(--font-sans); }
-  #app {
-    min-height: 420px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 2rem 1rem;
-    position: relative;
-    overflow: hidden;
-  }
-  .question {
-    font-size: 26px;
-    font-weight: 500;
-    color: var(--color-text-primary);
-    text-align: center;
-    margin-bottom: 0.5rem;
-    line-height: 1.4;
-  }
-  .sub {
-    font-size: 15px;
-    color: var(--color-text-secondary);
-    margin-bottom: 2.5rem;
-    text-align: center;
-  }
-  .btn-row {
-    display: flex;
-    gap: 20px;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-  }
-  #btn-yes {
-    background: #1D9E75;
-    color: #fff;
-    border: none;
-    border-radius: var(--border-radius-lg);
-    font-size: 18px;
-    font-weight: 500;
-    padding: 14px 36px;
-    cursor: pointer;
-    transition: transform 0.15s, background 0.15s;
-  }
-  #btn-yes:hover { background: #0F6E56; transform: scale(1.06); }
-  #btn-no {
-    background: transparent;
-    color: var(--color-text-secondary);
-    border: 0.5px solid var(--color-border-secondary);
-    border-radius: var(--border-radius-lg);
-    font-size: 15px;
-    font-weight: 400;
-    padding: 10px 28px;
-    cursor: pointer;
-    position: fixed;
-    transition: font-size 0.2s, padding 0.2s;
-    white-space: nowrap;
-    z-index: 10;
-  }
-  #btn-no:hover { background: var(--color-background-secondary); }
-  .success-screen {
-    display: none;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 1.2rem;
-    text-align: center;
-    animation: popIn 0.5s cubic-bezier(.34,1.56,.64,1) both;
-  }
-  @keyframes popIn {
-    from { opacity: 0; transform: scale(0.7); }
-    to   { opacity: 1; transform: scale(1); }
-  }
-  .smiley {
-    font-size: 80px;
-    line-height: 1;
-    animation: bounce 0.6s ease infinite alternate;
-  }
-  @keyframes bounce {
-    from { transform: translateY(0); }
-    to   { transform: translateY(-10px); }
-  }
-  .success-title {
-    font-size: 24px;
-    font-weight: 500;
-    color: var(--color-text-primary);
-  }
-  .success-sub {
-    font-size: 16px;
-    color: var(--color-text-secondary);
-  }
-  .phone-tag {
-    background: var(--color-background-secondary);
-    border: 0.5px solid var(--color-border-tertiary);
-    border-radius: var(--border-radius-lg);
-    padding: 12px 28px;
-    font-size: 17px;
-    font-weight: 500;
-    color: #1D9E75;
-    margin-top: 0.4rem;
-    letter-spacing: 0.5px;
-  }
-  .confetti-wrap {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    overflow: hidden;
-  }
-  .dot {
-    position: absolute;
-    border-radius: 50%;
-    animation: fall linear forwards;
-  }
-  @keyframes fall {
-    0%   { opacity: 1; transform: translateY(-20px) rotate(0deg); }
-    100% { opacity: 0; transform: translateY(400px) rotate(720deg); }
-  }
-</style>
+    <div id="main-content" style="display:flex;flex-direction:column;align-items:center;z-index:5;position:relative;">
+      <div class="question" id="question">Hey! Can we talk today? 👋</div>
+      <div class="sub" id="sub-text">Just a quick chat — I promise it'll be fun.</div>
+      <div class="btn-row">
+        <button id="btn-yes" onclick="handleYes()">Yes, let's talk!</button>
+      </div>
+    </div>
 
-<div id="app">
-  <div id="main-content" style="display:flex;flex-direction:column;align-items:center;">
-    <div class="question">Hey! Can we talk today? 👋</div>
-    <div class="sub">Just a quick chat — I promise it'll be fun.</div>
-    <div class="btn-row">
-      <button id="btn-yes" onclick="handleYes()">Yes, let's talk!</button>
-      <button id="btn-no" onclick="handleNo()">Nope, not today</button>
+    <button id="btn-no" onclick="handleNo()">Nope, not today</button>
+
+    <div id="success-screen" class="success-screen">
+      <div class="confetti-wrap" id="confetti"></div>
+      <div class="smiley">😊</div>
+      <div class="success-title">Yay, amazing! 🎉</div>
+      <div class="success-sub">So glad you said yes — can't wait!</div>
+      <div class="phone-tag">📞 Call me!</div>
     </div>
   </div>
 
-  <div id="success-screen" class="success-screen">
-    <div class="confetti-wrap" id="confetti"></div>
-    <div class="smiley">😊</div>
-    <div class="success-title">Yay, amazing! 🎉</div>
-    <div class="success-sub">So glad you said yes — can't wait!</div>
-    <div class="phone-tag">📞 Please call me!</div>
-  </div>
-</div>
-
-<script>
-  let noCount = 0;
-  let yesSize = 18;
-  const yesPad = [14, 36];
-
-  const btnNo = document.getElementById('btn-no');
-  const btnYes = document.getElementById('btn-yes');
-
-  function initNoPosition() {
+  <script>
+    let noCount = 0;
+    const btnNo = document.getElementById('btn-no');
+    const btnYes = document.getElementById('btn-yes');
+    const question = document.getElementById('question');
+    const subText = document.getElementById('sub-text');
+    const noCounter = document.getElementById('no-counter');
     const app = document.getElementById('app');
-    const rect = app.getBoundingClientRect();
-    btnNo.style.left = (rect.width / 2 + 60) + 'px';
-    btnNo.style.top  = (rect.height / 2 - 20) + 'px';
-  }
+    const canvas = document.getElementById('trail-canvas');
+    const ctx = canvas.getContext('2d');
+    let trails = [];
 
-  window.addEventListener('load', () => {
-    const app = document.getElementById('app');
-    const appRect = app.getBoundingClientRect();
-    btnNo.style.left = (appRect.left + appRect.width / 2 + 70) + 'px';
-    btnNo.style.top  = (appRect.top + appRect.height / 2 + 10) + 'px';
-  });
-
-  function handleNo() {
-    noCount++;
-    yesSize = Math.min(18 + noCount * 5, 52);
-    const pad0 = Math.min(14 + noCount * 4, 34);
-    const pad1 = Math.min(36 + noCount * 8, 80);
-
-    btnYes.style.fontSize = yesSize + 'px';
-    btnYes.style.padding = pad0 + 'px ' + pad1 + 'px';
-
-    const labels = ['Nope, not today', "Really no?", "Are you sure??", "Come on! 🥺", "Pleeeease?", "Last chance..."];
-    btnNo.textContent = labels[Math.min(noCount, labels.length - 1)];
-
-    moveNoRandom();
-  }
-
-  function moveNoRandom() {
-    const app = document.getElementById('app');
-    const appRect = app.getBoundingClientRect();
-    const noRect = btnNo.getBoundingClientRect();
-    const margin = 16;
-
-    const maxX = appRect.left + appRect.width  - noRect.width  - margin;
-    const maxY = appRect.top  + appRect.height - noRect.height - margin;
-    const minX = appRect.left + margin;
-    const minY = appRect.top  + margin;
-
-    const newX = Math.random() * (maxX - minX) + minX;
-    const newY = Math.random() * (maxY - minY) + minY;
-
-    btnNo.style.left = newX + 'px';
-    btnNo.style.top  = newY + 'px';
-  }
-
-  function handleYes() {
-    document.getElementById('main-content').style.display = 'none';
-    btnNo.style.display = 'none';
-    const s = document.getElementById('success-screen');
-    s.style.display = 'flex';
-    spawnConfetti();
-  }
-
-  function spawnConfetti() {
-    const wrap = document.getElementById('confetti');
-    const colors = ['#1D9E75','#5DCAA5','#D85A30','#7F77DD','#EF9F27','#378ADD','#D4537E'];
-    for (let i = 0; i < 40; i++) {
-      setTimeout(() => {
-        const d = document.createElement('div');
-        d.className = 'dot';
-        d.style.width  = (6 + Math.random() * 8) + 'px';
-        d.style.height = (6 + Math.random() * 8) + 'px';
-        d.style.left   = (Math.random() * 100) + '%';
-        d.style.top    = '0';
-        d.style.background = colors[Math.floor(Math.random() * colors.length)];
-        d.style.animationDuration = (1.2 + Math.random() * 1.2) + 's';
-        d.style.animationDelay   = (Math.random() * 0.5) + 's';
-        wrap.appendChild(d);
-        setTimeout(() => d.remove(), 3000);
-      }, i * 40);
+    function resizeCanvas() {
+      canvas.width = app.offsetWidth;
+      canvas.height = app.offsetHeight;
     }
-  }
-</script>
+
+    function positionNo() {
+      const r = app.getBoundingClientRect();
+      btnNo.style.left = (r.width / 2 + 70) + 'px';
+      btnNo.style.top = (r.height / 2 + 10) + 'px';
+    }
+
+    window.addEventListener('load', () => { resizeCanvas(); positionNo(); });
+    window.addEventListener('resize', () => { resizeCanvas(); positionNo(); });
+
+    const questions = [
+      "Hey! Can we talk today? 👋",
+      "Are you suuure? 🤔",
+      "But... I miss you! 🥺",
+      "You're breaking my heart here 💔",
+      "I made cookies... 🍪",
+      "PLEASE I'M BEGGING 🙏",
+      "I'll do anything! 😭",
+      "OK this is getting desperate",
+      "Why do you hurt me so 😩",
+      "JUST SAY YES ALREADY 😤"
+    ];
+    const subs = [
+      "Just a quick chat — I promise it'll be fun.",
+      "It won't take long, pinky promise!",
+      "I even rehearsed what to say...",
+      "The cookies are chocolate chip btw",
+      "I'm running out of excuses here",
+      "My dignity left 3 clicks ago",
+      "The button is scared of you now",
+      "Seriously, look how big YES is getting",
+      "You've clicked No so many times...",
+      "The No button is literally running away"
+    ];
+    const labels = ["Nope, not today", "Really no?", "Are you sure??", "Come on!", "Pleeeease?", "Last chance...", "Still no?!", "WHYYY", "...", "ok fine"];
+
+    function handleNo() {
+      noCount++;
+      noCounter.style.opacity = '1';
+      noCounter.textContent = 'No count: ' + noCount;
+
+      const yesSize = Math.min(18 + noCount * 6, 56);
+      const pad0 = Math.min(14 + noCount * 5, 38);
+      const pad1 = Math.min(36 + noCount * 10, 90);
+      btnYes.style.fontSize = yesSize + 'px';
+      btnYes.style.padding = pad0 + 'px ' + pad1 + 'px';
+
+      if (noCount >= 4) btnYes.classList.add('pulse-glow');
+
+      question.textContent = questions[Math.min(noCount, questions.length - 1)];
+      subText.textContent = subs[Math.min(noCount, subs.length - 1)];
+      btnNo.textContent = labels[Math.min(noCount, labels.length - 1)];
+
+      if (noCount >= 6) {
+        btnNo.style.fontSize = Math.max(15 - (noCount - 6) * 2, 9) + 'px';
+        btnNo.style.padding = Math.max(10 - (noCount - 6), 4) + 'px ' + Math.max(28 - (noCount - 6) * 3, 10) + 'px';
+        btnNo.style.opacity = Math.max(1 - (noCount - 6) * 0.15, 0.3);
+      }
+
+      question.classList.remove('shake');
+      void question.offsetWidth;
+      question.classList.add('shake');
+
+      spawnHeart();
+      moveNoRandom();
+      addTrail();
+    }
+
+    function moveNoRandom() {
+      const r = app.getBoundingClientRect();
+      const nr = btnNo.getBoundingClientRect();
+      const m = 16;
+      const maxX = r.width - nr.width - m;
+      const maxY = r.height - nr.height - m;
+      const x = Math.random() * (maxX - m) + m;
+      const y = Math.random() * (maxY - m) + m;
+
+      if (noCount >= 3) {
+        const angle = Math.random() * 30 - 15;
+        btnNo.style.transform = 'rotate(' + angle + 'deg)';
+      }
+      btnNo.style.left = x + 'px';
+      btnNo.style.top = y + 'px';
+    }
+
+    function spawnHeart() {
+      const h = document.createElement('div');
+      h.className = 'heart-float';
+      const hearts = ['\u2764\uFE0F', '\uD83D\uDC94', '\uD83E\uDD7A', '\uD83D\uDE22', '\uD83D\uDE2D'];
+      h.textContent = hearts[Math.floor(Math.random() * hearts.length)];
+      const r = btnNo.getBoundingClientRect();
+      const ar = app.getBoundingClientRect();
+      h.style.left = (r.left - ar.left + r.width / 2) + 'px';
+      h.style.top = (r.top - ar.top) + 'px';
+      app.appendChild(h);
+      setTimeout(() => h.remove(), 2000);
+    }
+
+    function addTrail() {
+      const nr = btnNo.getBoundingClientRect();
+      const ar = app.getBoundingClientRect();
+      trails.push({
+        x: nr.left - ar.left + nr.width / 2,
+        y: nr.top - ar.top + nr.height / 2,
+        alpha: 0.5,
+        r: 6
+      });
+      if (trails.length > 20) trails.shift();
+    }
+
+    function drawTrails() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = 0; i < trails.length; i++) {
+        const t = trails[i];
+        t.alpha *= 0.97;
+        t.r *= 0.99;
+        if (t.alpha < 0.02) { trails.splice(i, 1); i--; continue; }
+        ctx.beginPath();
+        ctx.arc(t.x, t.y, t.r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(29,158,117,' + t.alpha + ')';
+        ctx.fill();
+      }
+      requestAnimationFrame(drawTrails);
+    }
+    drawTrails();
+
+    function handleYes() {
+      document.getElementById('main-content').style.display = 'none';
+      btnNo.style.display = 'none';
+      noCounter.style.display = 'none';
+      trails = [];
+      const s = document.getElementById('success-screen');
+      s.style.display = 'flex';
+      spawnConfetti();
+      spawnFireworks();
+    }
+
+    function spawnConfetti() {
+      const wrap = document.getElementById('confetti');
+      const colors = ['#1D9E75','#5DCAA5','#D85A30','#7F77DD','#EF9F27','#378ADD','#D4537E','#E24B4A'];
+      const shapes = ['50%', '2px', '0'];
+      for (let i = 0; i < 70; i++) {
+        setTimeout(() => {
+          const d = document.createElement('div');
+          d.className = 'dot';
+          const size = 5 + Math.random() * 10;
+          d.style.width = size + 'px';
+          d.style.height = (Math.random() > 0.5 ? size : size * 0.4) + 'px';
+          d.style.left = (Math.random() * 100) + '%';
+          d.style.top = '-10px';
+          d.style.background = colors[Math.floor(Math.random() * colors.length)];
+          d.style.borderRadius = shapes[Math.floor(Math.random() * shapes.length)];
+          d.style.animationDuration = (1.5 + Math.random() * 2) + 's';
+          d.style.animationDelay = (Math.random() * 0.8) + 's';
+          wrap.appendChild(d);
+          setTimeout(() => d.remove(), 4000);
+        }, i * 30);
+      }
+    }
+
+    function spawnFireworks() {
+      const wrap = document.getElementById('confetti');
+      const colors = ['#7F77DD','#1D9E75','#EF9F27','#D4537E','#378ADD'];
+      for (let f = 0; f < 4; f++) {
+        setTimeout(() => {
+          const cx = 20 + Math.random() * 60;
+          const cy = 20 + Math.random() * 40;
+          for (let i = 0; i < 12; i++) {
+            const d = document.createElement('div');
+            d.className = 'dot';
+            d.style.width = '5px';
+            d.style.height = '5px';
+            d.style.borderRadius = '50%';
+            d.style.left = cx + '%';
+            d.style.top = cy + '%';
+            d.style.background = colors[Math.floor(Math.random() * colors.length)];
+            const angle = (i / 12) * Math.PI * 2;
+            const dist = 40 + Math.random() * 40;
+            const tx = Math.cos(angle) * dist;
+            const ty = Math.sin(angle) * dist;
+            d.style.animation = 'none';
+            d.animate([
+              { transform: 'translate(0,0) scale(1)', opacity: 1 },
+              { transform: 'translate(' + tx + 'px,' + ty + 'px) scale(0)', opacity: 0 }
+            ], { duration: 800 + Math.random() * 400, easing: 'ease-out', fill: 'forwards' });
+            wrap.appendChild(d);
+            setTimeout(() => d.remove(), 1500);
+          }
+        }, f * 500 + 300);
+      }
+    }
+  </script>
+</body>
+</html>
